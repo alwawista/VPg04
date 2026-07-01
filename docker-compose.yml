@@ -1,0 +1,23 @@
+services:
+  tor:
+    build:
+      context: .
+      dockerfile: Dockerfile.tor
+    ports:
+      - "9050:9050"
+    restart: unless-stopped
+
+  telegram-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      TELEGRAM_PROXY_URL: ${TELEGRAM_PROXY_URL:-socks5h://tor:9050}
+      TELEGRAM_USE_POLLING: ${TELEGRAM_USE_POLLING:-true}
+    depends_on:
+      tor:
+        condition: service_healthy
+    restart: unless-stopped

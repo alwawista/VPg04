@@ -1,0 +1,12 @@
+langchain
+langchain-openai
+langchain-community
+langchain-text-splitters
+pinecone
+simsimd
+python-dotenv
+beautifulsoup4
+lxml
+pyTelegramBotAPI
+PySocks>=1.7.1
+requests>=2.31.0

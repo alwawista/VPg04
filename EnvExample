@@ -1,0 +1,30 @@
+# Скопируйте этот файл в .env и заполните значения.
+
+# ProxyAPI / OpenAI-совместимый API
+OPENAI_BASE_URL=https://api.proxyapi.ru/openai/v1
+PROXYAPI_KEY=your_proxyapi_key_here
+
+# Модель для чата (LLM агента)
+CHAT_MODEL=gpt-5.4-nano
+
+# Альтернатива: прямой ключ OpenAI (если не используете ProxyAPI)
+# OPENAI_API_KEY=your_openai_api_key_here
+
+# Pinecone API
+PINECONE_API_KEY=your_pinecone_api_key_here
+
+# Опционально: регион и облако для Serverless-индекса Pinecone
+PINECONE_CLOUD=aws
+PINECONE_REGION=us-east-1
+PINECONE_INDEX_NAME=rag-agent-index
+
+# Telegram-бот (@BotFather → /newbot)
+TELEGRAM_BOT_TOKEN=your_telegram_bot_token_here
+
+# Обход блокировки Telegram API
+# Локально с Docker Tor: socks5h://127.0.0.1:9050
+# В Docker Compose: socks5h://tor:9050
+# Без блокировки оставьте пустым
+TELEGRAM_PROXY_URL=socks5h://127.0.0.1:9050
+TELEGRAM_USE_POLLING=true
+TELEGRAM_AUTO_TOR=true

@@ -1,0 +1,14 @@
+SocksPort 0.0.0.0:9050
+DataDirectory /tmp/tor-data
+Log notice stdout
+RunAsDaemon 0
+
+UseBridges 1
+CircuitBuildTimeout 120
+LearnCircuitBuildTimeout 0
+
+ClientTransportPlugin webtunnel exec /usr/bin/lyrebird
+
+Bridge webtunnel 23.188.56.97:443 4946C9B8410CF59953455C158F957CAB2055A61D url=https://mstdn.party/fooghee7naChifi0 ver=0.0.2
+Bridge webtunnel 192.67.197.242:443 2C9FF2DE2E07A722BCF233E607947241887FF295 url=https://app03.oneclickhost.eu/rTl1ijNSNKZzskFsMjNMRI0p ver=0.0.4
+Bridge webtunnel 35.163.214.148:443 C2C9072B0FAA99F95AE6A6899203AB0978B7CC4A url=https://www2.shouldiblockads.com/aTzB6XNVkeh2XqT9XQ0RHmHw ver=0.0.2

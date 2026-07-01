@@ -1,0 +1,19 @@
+FROM alpine:edge AS lyrebird
+RUN apk add --no-cache lyrebird
+
+FROM debian:bookworm-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates tor curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=lyrebird /usr/bin/lyrebird /usr/bin/lyrebird
+COPY --from=lyrebird /lib/ld-musl-x86_64.so.1 /lib/ld-musl-x86_64.so.1
+COPY deploy/torrc.snowflake /etc/tor/torrc
+
+EXPOSE 9050
+
+HEALTHCHECK --interval=10s --timeout=30s --retries=18 --start-period=60s \
+  CMD curl -fsS --socks5-hostname 127.0.0.1:9050 https://api.telegram.org/ || exit 1
+
+CMD ["tor", "-f", "/etc/tor/torrc"]
