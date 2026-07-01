@@ -10,6 +10,10 @@ CHAT_MODEL=gpt-5.4-nano
 # Альтернатива: прямой ключ OpenAI (если не используете ProxyAPI)
 # OPENAI_API_KEY=your_openai_api_key_here
 
+# OpenWeather API (погода для get_tonga_travel_info)
+# Ключ: https://openweathermap.org/api (новый ключ может активироваться до 2 часов)
+OW_API_KEY=your_openweather_api_key_here
+
 # Pinecone API
 PINECONE_API_KEY=your_pinecone_api_key_here
 

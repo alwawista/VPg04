@@ -26,33 +26,16 @@ from pinecone import Pinecone, ServerlessSpec
 
 logger = logging.getLogger(__name__)
 
-OPEN_METEO_TONGA_URL = (
-    "https://api.open-meteo.com/v1/forecast"
-    "?latitude=-21.1393&longitude=-175.2018"
-    "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code"
-    "&timezone=Pacific/Tongatapu"
-)
-
-WEATHER_CODE_RU: dict[int, str] = {
-    0: "ясно",
-    1: "преимущественно ясно",
-    2: "переменная облачность",
-    3: "пасмурно",
-    45: "туман",
-    48: "изморозь",
-    51: "морось",
-    61: "дождь",
-    63: "дождь",
-    65: "сильный дождь",
-    80: "ливни",
-    95: "гроза",
-}
+OPENWEATHER_BASE_URL = "https://api.openweathermap.org/data/2.5/weather"
+# Нукуалофа, Тонга — столица, база для туров к горбатым китам
+TONGA_DEFAULT_LAT = -21.1393
+TONGA_DEFAULT_LON = -175.2018
 
 SYSTEM_PROMPT = """Ты — полезный RAG-ассистент в Telegram. Твои возможности:
 - search_vector_db: поиск информации в векторной базе данных Pinecone
 - fetch_and_index_url: загрузка веб-страницы по URL, разбиение на чанки и индексация
 - add_knowledge_text: добавление нового текстового фрагмента в базу знаний
-- get_tonga_travel_info: GET к Open-Meteo API — текущая погода в Нукуалофа (Тонга) для туристов
+- get_tonga_travel_info: GET к OpenWeather API — текущая погода в Нукуалофа (Тонга) для туристов
 
 Перед ответом на вопрос о фактах из базы знаний сначала используй search_vector_db.
 Если пользователь прислал URL — используй fetch_and_index_url.
@@ -210,7 +193,7 @@ class RAGAgent:
         @tool
         def get_tonga_travel_info(query: str) -> str:
             """
-            Выполняет GET-запрос к Open-Meteo API и возвращает текущую погоду в Нукуалофа (Тонга).
+            Выполняет GET-запрос к OpenWeather API и возвращает текущую погоду в Нукуалофа (Тонга).
 
             Используй для вопросов о погоде на Тонга перед туром, плаванием с горбатыми китами,
             ветре и температуре в районе столицы Тонга.
@@ -355,36 +338,63 @@ class RAGAgent:
         except Exception:
             return ""
 
+    def _get_openweather_api_key(self) -> Optional[str]:
+        """Читает ключ OpenWeather из окружения."""
+        return (
+            _load_env_key("OW_API_KEY")
+            or _load_env_key("OPENWEATHER_API_KEY")
+            or _load_env_key("API_KEY")
+        )
+
     def _get_tonga_travel_info(self, query: str) -> str:
-        """GET-запрос к Open-Meteo API — погода в Нукуалофа, Тонга."""
+        """GET-запрос к OpenWeather API — погода в Нукуалофа, Тонга."""
         try:
-            logger.info("API GET %s | user_query=%s", OPEN_METEO_TONGA_URL, query)
-            response = requests.get(OPEN_METEO_TONGA_URL, timeout=15)
+            api_key = self._get_openweather_api_key()
+            if not api_key:
+                return (
+                    "Не задан ключ OpenWeather. Добавьте в .env: "
+                    "OW_API_KEY=ваш_ключ (https://openweathermap.org/api)"
+                )
+
+            params = {
+                "lat": TONGA_DEFAULT_LAT,
+                "lon": TONGA_DEFAULT_LON,
+                "appid": api_key,
+                "units": "metric",
+                "lang": "ru",
+            }
+            logger.info(
+                "API GET %s | lat=%s lon=%s | user_query=%s",
+                OPENWEATHER_BASE_URL,
+                TONGA_DEFAULT_LAT,
+                TONGA_DEFAULT_LON,
+                query,
+            )
+            response = requests.get(OPENWEATHER_BASE_URL, params=params, timeout=15)
             response.raise_for_status()
             payload: dict[str, Any] = response.json()
-            current = payload.get("current", {})
-            if not current:
-                return "Open-Meteo API не вернул текущих данных о погоде."
 
-            weather_code = int(current.get("weather_code", -1))
-            weather_text = WEATHER_CODE_RU.get(weather_code, f"код {weather_code}")
-            temperature = current.get("temperature_2m")
-            humidity = current.get("relative_humidity_2m")
-            wind = current.get("wind_speed_10m")
-            time_local = current.get("time", "—")
+            if str(payload.get("cod")) not in ("200", "200.0"):
+                return f"OpenWeather API: {payload.get('message', 'неизвестная ошибка')}"
+
+            main = payload.get("main", {})
+            wind = payload.get("wind", {})
+            weather_list = payload.get("weather") or [{}]
+            weather_desc = weather_list[0].get("description", "—")
+            city = payload.get("name", "Nuku'alofa")
 
             return (
-                "Погода в Нукуалофа, Тонга (Open-Meteo API):\n"
-                f"- Время (местное): {time_local}\n"
-                f"- Температура воздуха: {temperature} °C\n"
-                f"- Влажность: {humidity} %\n"
-                f"- Ветер: {wind} км/ч\n"
-                f"- Условия: {weather_text}\n"
+                f"Погода в {city}, Тонга (OpenWeather API):\n"
+                f"- Температура: {main.get('temp')} °C (ощущается как {main.get('feels_like')} °C)\n"
+                f"- Влажность: {main.get('humidity')} %\n"
+                f"- Давление: {main.get('pressure')} гПа\n"
+                f"- Ветер: {wind.get('speed')} м/с\n"
+                f"- Условия: {weather_desc}\n"
                 f"(Запрос пользователя: {query})"
             )
         except requests.RequestException as exc:
-            logger.exception("Ошибка Open-Meteo API")
-            return f"Ошибка при запросе к Open-Meteo API: {exc}"
+            logger.exception("Ошибка OpenWeather API")
+            return f"Ошибка при запросе к OpenWeather API: {exc}"
         except Exception as exc:
             return f"Ошибка обработки ответа API: {exc}"
 

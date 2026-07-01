@@ -12,7 +12,7 @@
 | **RAGAgent** | Pinecone, эмбеддинги, LangChain-агент с инструментами `@tool` |
 | **Поиск** | Семантический поиск в векторной БД (`search_vector_db`) |
 | **URL** | Парсинг HTML, чанки 1000/200, индексация в Pinecone (`fetch_and_index_url`) |
-| **API** | GET к [Open-Meteo API](https://open-meteo.com) — погода в Нукуалофа (`get_tonga_travel_info`) |
+| **API** | GET к [OpenWeather API](https://openweathermap.org/api) — погода в Нукуалофа (`get_tonga_travel_info`) |
 | **Telegram-бот** | Команды, память о пользователе, RAG-ответы |
 | **Tor** | Обход блокировки `api.telegram.org` через SOCKS5 (Docker) |
 
@@ -40,7 +40,7 @@ VPg04/
 
 1. **RAG + Pinecone** — `RAGAgent`, тест: `python rag_agent.py`
 2. **Обработка URL** — `fetch_and_index_url`, команда бота `/index <url>`
-3. **API вместо заглушки** — `get_tonga_travel_info` → GET [Open-Meteo](https://open-meteo.com) (погода на Тонга)
+3. **API вместо заглушки** — `get_tonga_travel_info` → GET [OpenWeather](https://openweathermap.org/api) (погода на Тонга)
 
 ### Рекомендуемый URL для индексации (пункт 2)
 
@@ -61,6 +61,7 @@ python -m venv venv
 
 - `PINECONE_API_KEY` — [Pinecone Console](https://app.pinecone.io)
 - `PROXYAPI_KEY` / `OPENAI_BASE_URL` — ProxyAPI или OpenAI
+- `OW_API_KEY` — [OpenWeather](https://openweathermap.org/api) (погода на Тонга)
 - `TELEGRAM_BOT_TOKEN` — [@BotFather](https://t.me/BotFather)
 - `CHAT_MODEL` — например `gpt-5.4-nano`
 
